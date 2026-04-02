@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400&family=Outfit:wght@200;300;400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;overflow:hidden;background:#070c11;}
+.scaler{width:750px;height:600px;transform-origin:top left;position:absolute;top:0;left:0;}
+.canvas{width:750px;height:600px;position:relative;background:#070c11;}
+
+.top-bar{position:absolute;top:0;left:0;right:0;height:44px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;padding:0 20px;}
+.series-tag{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.2em;color:#c8a96e;text-transform:uppercase;}
+.title{font-family:'Cormorant Garamond',serif;font-size:18px;color:#f2f4f7;font-weight:300;}
+.instruction{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.15em;color:rgba(242,244,247,0.42);}
+
+.bottom-bar{position:absolute;bottom:0;left:0;right:0;height:32px;border-top:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;padding:0 20px;}
+.disclaimer{font-family:'Outfit',sans-serif;font-size:9px;color:rgba(242,244,247,0.3);}
+.brand{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.15em;color:#c8a96e;}
+
+.body-area{position:absolute;top:44px;left:0;bottom:32px;width:340px;}
+.info-panel{position:absolute;top:44px;right:0;bottom:32px;width:410px;border-left:1px solid rgba(255,255,255,0.08);padding:24px 24px 16px 24px;display:flex;flex-direction:column;}
+
+.origin-btn{position:absolute;cursor:pointer;transition:all 0.3s ease;}
+.origin-btn circle.pulse{animation:pulse-ring 2s ease-out infinite;}
+@keyframes pulse-ring{0%{r:10;opacity:0.6;}100%{r:22;opacity:0;}}
+
+.path-line{stroke-dasharray:6 4;stroke-dashoffset:0;opacity:0;transition:opacity 0.4s ease;}
+.path-line.active{opacity:1;animation:dash-flow 1.2s linear infinite;}
+@keyframes dash-flow{to{stroke-dashoffset:-20;}}
+
+.dest-node{opacity:0;transition:opacity 0.5s ease 0.3s;}
+.dest-node.active{opacity:1;}
+
+.panel-idle{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;height:100%;opacity:1;transition:opacity 0.3s;}
+.panel-content{display:none;flex-direction:column;height:100%;}
+.panel-content.active{display:flex;}
+
+.condition-name{font-family:'Cormorant Garamond',serif;font-size:26px;color:#f2f4f7;font-weight:300;line-height:1.2;margin-bottom:6px;}
+.condition-sub{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.2em;color:#c8a96e;text-transform:uppercase;margin-bottom:18px;}
+.condition-desc{font-family:'Outfit',sans-serif;font-size:11.5px;color:rgba(242,244,247,0.72);line-height:1.65;margin-bottom:18px;}
+
+.signs-label{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.15em;color:rgba(242,244,247,0.42);text-transform:uppercase;margin-bottom:8px;}
+.sign-item{font-family:'Outfit',sans-serif;font-size:11px;color:rgba(242,244,247,0.72);line-height:1.5;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.05);display:flex;gap:8px;}
+.sign-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;margin-top:5px;}
+
+.window-bar{margin-top:auto;padding-top:14px;border-top:1px solid rgba(255,255,255,0.08);}
+.window-label{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.15em;color:rgba(242,244,247,0.42);text-transform:uppercase;margin-bottom:6px;}
+.window-value{font-family:'Cormorant Garamond',serif;font-size:20px;font-style:italic;color:#e05c5c;}
+.window-note{font-family:'Outfit',sans-serif;font-size:10px;color:rgba(242,244,247,0.42);margin-top:3px;}
+
+.idle-prompt{font-family:'Cormorant Garamond',serif;font-size:22px;color:rgba(242,244,247,0.3);font-weight:300;font-style:italic;line-height:1.4;margin-bottom:12px;}
+</style>
+</head>
+<body>
+<div class="scaler" id="scaler">
+<div class="canvas">
+
+<div class="top-bar">
+  <span class="series-tag">PETAL Insights — Session 2</span>
+  <span class="title">Where clots travel</span>
+  <span class="instruction">select an origin point</span>
+</div>
+
+<svg class="body-area" viewBox="0 0 340 524" style="position:absolute;top:44px;left:0;width:340px;height:524px;">
+
+  <radialGradient id="glow1" cx="50%" cy="40%" r="40%">
+    <stop offset="0%" stop-color="#7eb8d4" stop-opacity="0.06"/>
+    <stop offset="100%" stop-color="#7eb8d4" stop-opacity="0"/>
+  </radialGradient>
+  <rect x="0" y="0" width="340" height="524" fill="url(#glow1)"/>
+
+  <!-- Body silhouette -->
+  <ellipse cx="170" cy="58" rx="30" ry="36" fill="none" stroke="rgba(242,244,247,0.12)" stroke-width="1.5"/>
+  <rect x="158" y="90" width="24" height="18" rx="4" fill="none" stroke="rgba(242,244,247,0.12)" stroke-width="1.5"/>
+  <path d="M120 108 Q108 120 106 180 Q104 240 110 280 Q116 300 128 310 L212 310 Q224 300 230 280 Q236 240 234 180 Q232 120 220 108 Z" fill="none" stroke="rgba(242,244,247,0.12)" stroke-width="1.5"/>
+  <path d="M120 115 Q100 130 94 175 Q90 200 95 220" fill="none" stroke="rgba(242,244,247,0.1)" stroke-width="1.2"/>
+  <path d="M220 115 Q240 130 246 175 Q250 200 245 220" fill="none" stroke="rgba(242,244,247,0.1)" stroke-width="1.2"/>
+  <path d="M148 310 Q142 360 138 410 Q135 445 136 480" fill="none" stroke="rgba(242,244,247,0.1)" stroke-width="1.2"/>
+  <path d="M192 310 Q198 360 202 410 Q205 445 204 480" fill="none" stroke="rgba(242,244,247,0.1)" stroke-width="1.2"/>
+
+  <!-- Heart -->
+  <path d="M158 170 Q155 160 162 158 Q168 156 170 162 Q172 156 178 158 Q185 160 182 170 Q178 180 170 188 Q162 180 158 170Z" fill="rgba(200,169,110,0.15)" stroke="#c8a96e" stroke-width="0.8" opacity="0.7"/>
+
+  <!-- Lungs -->
+  <path d="M128 155 Q124 165 124 195 Q124 215 130 225 Q138 230 145 225 Q150 215 150 195 Q150 170 148 158 Q140 152 128 155Z" fill="rgba(126,184,212,0.08)" stroke="rgba(126,184,212,0.3)" stroke-width="0.8"/>
+  <path d="M192 155 Q196 165 196 195 Q196 215 190 225 Q182 230 175 225 Q170 215 170 195 Q170 170 172 158 Q180 152 192 155Z" fill="rgba(126,184,212,0.08)" stroke="rgba(126,184,212,0.3)" stroke-width="0.8"/>
+
+  <!-- Brain -->
+  <path d="M148 38 Q145 22 155 18 Q163 14 170 20 Q177 14 185 18 Q195 22 192 38" fill="rgba(143,212,176,0.08)" stroke="rgba(143,212,176,0.3)" stroke-width="0.8"/>
+
+  <!-- Travel paths -->
+  <path id="path-a" class="path-line" d="M148 455 Q140 400 138 350 Q136 310 148 285 Q158 265 165 245 Q168 225 165 195" fill="none" stroke="#7eb8d4" stroke-width="1.8" marker-end="url(#arr-blue)"/>
+  <path id="path-b" class="path-line" d="M170 162 Q168 145 168 130 Q168 115 168 100 Q169 85 170 72" fill="none" stroke="#c8a96e" stroke-width="1.8" marker-end="url(#arr-gold)"/>
+  <path id="path-c" class="path-line" d="M185 175 Q195 172 205 170 Q218 168 226 170 Q232 172 228 182 Q222 190 210 188 Q196 186 185 182" fill="none" stroke="#d4a8b0" stroke-width="1.8" marker-end="url(#arr-rose)"/>
+
+  <!-- Destination nodes -->
+  <g id="dest-a" class="dest-node">
+    <ellipse cx="136" cy="195" rx="20" ry="34" fill="rgba(126,184,212,0.25)" stroke="#7eb8d4" stroke-width="1.2"/>
+    <ellipse cx="170" cy="195" rx="20" ry="34" fill="rgba(126,184,212,0.25)" stroke="#7eb8d4" stroke-width="1.2"/>
+    <text x="153" y="235" text-anchor="middle" font-family="DM Mono,monospace" font-size="7" fill="#7eb8d4" letter-spacing="0.1em">LUNGS</text>
+  </g>
+  <g id="dest-b" class="dest-node">
+    <ellipse cx="170" cy="42" rx="30" ry="28" fill="rgba(143,212,176,0.2)" stroke="#8fd4b0" stroke-width="1.2"/>
+    <text x="170" y="20" text-anchor="middle" font-family="DM Mono,monospace" font-size="7" fill="#8fd4b0" letter-spacing="0.1em">BRAIN</text>
+  </g>
+  <g id="dest-c" class="dest-node">
+    <path d="M154 170 Q150 158 158 156 Q165 154 170 161 Q175 154 182 156 Q190 158 186 170 Q181 182 170 191 Q159 182 154 170Z" fill="rgba(212,168,176,0.35)" stroke="#d4a8b0" stroke-width="1.5"/>
+    <text x="170" y="202" text-anchor="middle" font-family="DM Mono,monospace" font-size="7" fill="#d4a8b0" letter-spacing="0.1em">HEART</text>
+  </g>
+
+  <defs>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#7eb8d4" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+    <marker id="arr-gold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#c8a96e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#d4a8b0" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+
+  <!-- Origin nodes -->
+  <g id="origin-a" onclick="selectPath('a')" style="cursor:pointer;">
+    <circle cx="143" cy="455" r="22" fill="rgba(126,184,212,0)" />
+    <circle cx="143" cy="455" r="10" fill="rgba(126,184,212,0.15)" stroke="#7eb8d4" stroke-width="1"/>
+    <circle cx="143" cy="455" r="10" fill="none" stroke="#7eb8d4" stroke-width="0.8" style="animation:pulse-ring 2s ease-out infinite;"/>
+    <circle cx="143" cy="455" r="5" fill="#7eb8d4" opacity="0.9"/>
+    <text x="115" y="473" text-anchor="middle" font-family="DM Mono,monospace" font-size="7.5" fill="rgba(242,244,247,0.5)" letter-spacing="0.1em">DEEP VEIN</text>
+  </g>
+  <g id="origin-b" onclick="selectPath('b')" style="cursor:pointer;">
+    <circle cx="170" cy="170" r="22" fill="rgba(200,169,110,0)" />
+    <circle cx="170" cy="170" r="10" fill="rgba(200,169,110,0.15)" stroke="#c8a96e" stroke-width="1"/>
+    <circle cx="170" cy="170" r="10" fill="none" stroke="#c8a96e" stroke-width="0.8" style="animation:pulse-ring 2s ease-out infinite;animation-delay:0.6s;"/>
+    <circle cx="170" cy="170" r="5" fill="#c8a96e" opacity="0.9"/>
+  </g>
+  <g id="origin-c" onclick="selectPath('c')" style="cursor:pointer;">
+    <circle cx="210" cy="175" r="22" fill="rgba(212,168,176,0)" />
+    <circle cx="210" cy="175" r="10" fill="rgba(212,168,176,0.15)" stroke="#d4a8b0" stroke-width="1"/>
+    <circle cx="210" cy="175" r="10" fill="none" stroke="#d4a8b0" stroke-width="0.8" style="animation:pulse-ring 2s ease-out infinite;animation-delay:1.2s;"/>
+    <circle cx="210" cy="175" r="5" fill="#d4a8b0" opacity="0.9"/>
+  </g>
+
+  <text x="80" y="442" font-family="DM Mono,monospace" font-size="7" fill="rgba(242,244,247,0.35)" letter-spacing="0.1em">A</text>
+  <text x="150" y="158" font-family="DM Mono,monospace" font-size="7" fill="rgba(242,244,247,0.35)" letter-spacing="0.1em">B</text>
+  <text x="222" y="163" font-family="DM Mono,monospace" font-size="7" fill="rgba(242,244,247,0.35)" letter-spacing="0.1em">C</text>
+
+  <style>
+    @keyframes pulse-ring{0%{r:10;opacity:0.6;}100%{r:22;opacity:0;}}
+  </style>
+</svg>
+
+<!-- Info Panel -->
+<div class="info-panel">
+  <div class="panel-idle" id="panel-idle">
+    <div class="idle-prompt">Select an origin point to trace a clot's path through the body.</div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:8px;height:8px;border-radius:50%;background:#7eb8d4;flex-shrink:0;"></div>
+        <span style="font-family:'DM Mono',monospace;font-size:8px;letter-spacing:0.12em;color:rgba(242,244,247,0.4);text-transform:uppercase;">A — Deep vein thrombosis</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:8px;height:8px;border-radius:50%;background:#c8a96e;flex-shrink:0;"></div>
+        <span style="font-family:'DM Mono',monospace;font-size:8px;letter-spacing:0.12em;color:rgba(242,244,247,0.4);text-transform:uppercase;">B — Atrial fibrillation</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:8px;height:8px;border-radius:50%;background:#d4a8b0;flex-shrink:0;"></div>
+        <span style="font-family:'DM Mono',monospace;font-size:8px;letter-spacing:0.12em;color:rgba(242,244,247,0.4);text-transform:uppercase;">C — Coronary artery plaque</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel-content" id="panel-a">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
+      <div style="width:8px;height:8px;border-radius:50%;background:#7eb8d4;flex-shrink:0;"></div>
+      <span style="font-family:'DM Mono',monospace;font-size:8px;letter-spacing:0.15em;color:#7eb8d4;text-transform:uppercase;">Venous — Deep vein to lung</span>
+    </div>
+    <div class="condition-name">Pulmonary<br>embolism</div>
+    <div class="condition-sub">DVT → pulmonary artery occlusion</div>
+    <div class="condition-desc">A clot forming in the deep veins of the leg detaches and travels upward through the venous system, through the heart's right chambers, and into the pulmonary artery. Once lodged there, it blocks blood flow to the lungs.</div>
+    <div class="signs-label">Warning signs</div>
+    <div class="sign-item"><div class="sign-dot" style="background:#7eb8d4;"></div><span>Sudden chest pain or tightness</span></div>
+    <div class="sign-item"><div class="sign-dot" style="background:#7eb8d4;"></div><span>Shortness of breath at rest</span></div>
+    <div class="sign-item"><div class="sign-dot" style="background:#7eb8d4;"></div><span>Blood in coughed-up mucus</span></div>
+    <div class="sign-item"><div class="sign-dot" style="background:#e05c5c;"></div><span>Collapse, loss of consciousness (massive PE)</span></div>
+    <div class="window-bar">
+      <div class="window-label">Action</div>
+      <div class="window-value">Call 120 immediately</div>
+      <div class="window-note">Time-critical. Do not wait to see if symptoms resolve.</div>
+    </div>
+  </div>
+
+  <div class="panel-content" id="panel-b">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
+      <div style="width:8px;height:8px;border-radius:50%;background:#c8a96e;flex-shrink:0;"></div>
+      <span style="font-family:'DM Mono',monospace;font-size:8px;letter-spacing:0.15em;color:#c8a96e;text-transform:uppercase;">Cardiac — Atrium to brain</span>
+    </div>
+    <div class="condition-name">Ischemic<br>stroke</div>
+    <div class="condition-sub">AFib → cerebral artery occlusion</div>
+    <div class="condition-desc">In atrial fibrillation, the left atrium quivers instead of contracting, allowing blood to pool and clot. When that clot dislodges, it enters the arterial system and travels directly to the brain, where it blocks a cerebral artery.</div>
+    <div class="signs-label">Stroke 120 checklist</div>
+    <div class="sign-item"><div class="sign-dot" style="background:#c8a96e;"></div><span><strong style="color:#f2f4f7;">1</strong> — Face: asymmetry or drooping?</span></div>
+    <div class="sign-item"><div class="sign-dot" style="background:#c8a96e;"></div><span><strong style="color:#f2f4f7;">2</strong> — Arms: one drifts downward?</span></div>
+    <div class="sign-item"><div class="sign-dot" style="background:#c8a96e;"></div><span><strong style="color:#f2f4f7;">0</strong> — Speech: slurred or incoherent?</span></div>
+    <div class="window-bar">
+      <div class="window-label">Thrombolysis window</div>
+      <div class="window-value">4.5 hours from onset</div>
+      <div class="window-note">1.9 million neurons lost per minute. Note the time symptoms began.</div>
+    </div>
+  </div>
+
+  <div class="panel-content" id="panel-c">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
+      <div style="width:8px;height:8px;border-radius:50%;background:#d4a8b0;flex-shrink:0;"></div>
+      <span style="font-family:'DM Mono',monospace;font-size:8px;letter-spacing:0.15em;color:#d4a8b0;text-transform:uppercase;">Arterial — Coronary plaque rupture</span>
+    </div>
+    <div class="condition-name">Myocardial<br>infarction</div>
+    <div class="condition-sub">Plaque rupture → coronary artery occlusion</div>
+    <div class="condition-desc">A plaque buildup in the coronary artery wall ruptures, exposing material that triggers immediate clot formation. The resulting thrombus blocks the artery, cutting off oxygen to the heart muscle downstream.</div>
+    <div class="signs-label">Warning signs</div>
+    <div class="sign-item"><div class="sign-dot" style="background:#d4a8b0;"></div><span>Crushing chest pain, persistent</span></div>
+    <div class="sign-item"><div class="sign-dot" style="background:#d4a8b0;"></div><span>Pain radiating to shoulder, jaw, back</span></div>
+    <div class="sign-item"><div class="sign-dot" style="background:#d4a8b0;"></div><span>Heavy sweating, nausea</span></div>
+    <div class="sign-item"><div class="sign-dot" style="background:#e05c5c;"></div><span>Sense of impending death</span></div>
+    <div class="window-bar">
+      <div class="window-label">Reperfusion window</div>
+      <div class="window-value">60 min saves 90% of myocardium</div>
+      <div class="window-note">Every 30-min delay increases mortality ~7.5%. Call 120. Do not drive.</div>
+    </div>
+  </div>
+</div>
+
+<div class="bottom-bar">
+  <span class="disclaimer">For educational purposes only — not a substitute for medical advice.</span>
+  <span class="brand">PETAL Insights × Shanghai Chest Hospital</span>
+</div>
+
+</div>
+</div>
+
+<script>
+function scaleToFit(){
+  const s=document.getElementById('scaler');
+  const sx=window.innerWidth/750,sy=window.innerHeight/600,sc=Math.min(sx,sy);
+  s.style.transform=`scale(${sc})`;
+  s.style.left=((window.innerWidth-750*sc)/2)+'px';
+  s.style.top=((window.innerHeight-600*sc)/2)+'px';
+}
+scaleToFit();
+window.addEventListener('resize',scaleToFit);
+
+let active=null;
+
+function selectPath(id){
+  ['a','b','c'].forEach(p=>{
+    document.getElementById('path-'+p).classList.remove('active');
+    document.getElementById('dest-'+p).classList.remove('active');
+    document.getElementById('panel-'+p).classList.remove('active');
+  });
+  document.getElementById('panel-idle').style.display='none';
+
+  if(active===id){
+    active=null;
+    document.getElementById('panel-idle').style.display='flex';
+    return;
+  }
+  active=id;
+  document.getElementById('path-'+id).classList.add('active');
+  setTimeout(()=>{document.getElementById('dest-'+id).classList.add('active');},400);
+  document.getElementById('panel-'+id).classList.add('active');
+}
+</script>
+</body>
+</html>

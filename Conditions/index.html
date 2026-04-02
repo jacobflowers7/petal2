@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400&family=Outfit:wght@200;300;400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;overflow:hidden;background:#070c11;}
+.scaler{width:750px;height:600px;transform-origin:top left;position:absolute;top:0;left:0;}
+.canvas{width:750px;height:600px;position:relative;background:#070c11;overflow:hidden;}
+
+.top-bar{position:absolute;top:0;left:0;right:0;height:44px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;padding:0 20px;z-index:10;}
+.series-tag{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.2em;color:#c8a96e;text-transform:uppercase;}
+.title{font-family:'Cormorant Garamond',serif;font-size:18px;color:#f2f4f7;font-weight:300;}
+.instruction{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.15em;color:rgba(242,244,247,0.42);}
+
+.bottom-bar{position:absolute;bottom:0;left:0;right:0;height:32px;border-top:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;padding:0 20px;z-index:10;background:#070c11;}
+.disclaimer{font-family:'Outfit',sans-serif;font-size:9px;color:rgba(242,244,247,0.3);}
+.brand{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.15em;color:#c8a96e;}
+
+.grid-area{position:absolute;top:44px;left:0;right:0;bottom:32px;padding:14px 16px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:10px;}
+
+.card{border:1px solid rgba(255,255,255,0.08);border-radius:8px;background:rgba(255,255,255,0.02);cursor:pointer;transition:all 0.25s ease;padding:14px;display:flex;flex-direction:column;overflow:hidden;position:relative;}
+.card:hover{background:rgba(255,255,255,0.04);border-color:rgba(255,255,255,0.14);}
+.card.active{background:rgba(var(--clr-rgb),0.07);border-color:var(--clr);}
+
+.card-type{font-family:'DM Mono',monospace;font-size:7.5px;letter-spacing:0.18em;color:rgba(242,244,247,0.35);text-transform:uppercase;margin-bottom:6px;display:flex;align-items:center;gap:6px;}
+.type-dot{width:5px;height:5px;border-radius:50%;background:var(--clr);flex-shrink:0;}
+.card.active .card-type{color:var(--clr);}
+
+.card-name{font-family:'Cormorant Garamond',serif;font-size:17px;color:#f2f4f7;font-weight:300;line-height:1.2;margin-bottom:4px;}
+.card-vessel{font-family:'DM Mono',monospace;font-size:7.5px;letter-spacing:0.1em;color:rgba(242,244,247,0.3);margin-bottom:10px;}
+.card-summary{font-family:'Outfit',sans-serif;font-size:10px;color:rgba(242,244,247,0.5);line-height:1.55;flex:1;}
+
+.overlay{position:absolute;top:44px;left:0;right:0;bottom:32px;background:#070c11;z-index:5;padding:20px 24px;display:none;flex-direction:column;}
+.overlay.visible{display:flex;}
+
+.ov-back{font-family:'DM Mono',monospace;font-size:8px;letter-spacing:0.15em;color:rgba(242,244,247,0.35);text-transform:uppercase;cursor:pointer;margin-bottom:16px;display:flex;align-items:center;gap:6px;transition:color 0.2s;}
+.ov-back:hover{color:rgba(242,244,247,0.7);}
+
+.ov-body{display:flex;gap:24px;flex:1;min-height:0;}
+.ov-left{flex:1;min-width:0;display:flex;flex-direction:column;}
+.ov-right{width:230px;flex-shrink:0;display:flex;flex-direction:column;gap:12px;}
+
+.ov-type{font-family:'DM Mono',monospace;font-size:8px;letter-spacing:0.18em;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:7px;}
+.ov-type-dot{width:7px;height:7px;border-radius:50%;}
+.ov-name{font-family:'Cormorant Garamond',serif;font-size:30px;color:#f2f4f7;font-weight:300;line-height:1.15;margin-bottom:4px;}
+.ov-vessel{font-family:'DM Mono',monospace;font-size:8px;letter-spacing:0.12em;color:rgba(242,244,247,0.3);margin-bottom:14px;}
+.ov-desc{font-family:'Outfit',sans-serif;font-size:11px;color:rgba(242,244,247,0.65);line-height:1.7;flex:1;}
+
+.ov-section-label{font-family:'DM Mono',monospace;font-size:7.5px;letter-spacing:0.16em;color:rgba(242,244,247,0.35);text-transform:uppercase;margin-bottom:7px;}
+.ov-signs{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;}
+.ov-sign{font-family:'Outfit',sans-serif;font-size:10.5px;color:rgba(242,244,247,0.65);display:flex;gap:7px;line-height:1.4;}
+.ov-sign-dot{width:4px;height:4px;border-radius:50%;flex-shrink:0;margin-top:5px;}
+
+.ov-action{padding:11px 13px;border-radius:6px;border-left:2px solid;}
+.ov-action.emergency{border-color:#e05c5c;background:rgba(224,92,92,0.07);}
+.ov-action.urgent{border-color:#e09050;background:rgba(224,144,80,0.07);}
+.ov-action-label{font-family:'DM Mono',monospace;font-size:7.5px;letter-spacing:0.15em;text-transform:uppercase;margin-bottom:4px;}
+.ov-action-label.emergency{color:#e05c5c;}
+.ov-action-label.urgent{color:#e09050;}
+.ov-action-text{font-family:'Outfit',sans-serif;font-size:10.5px;color:rgba(242,244,247,0.75);line-height:1.5;}
+.ov-window{font-family:'Cormorant Garamond',serif;font-size:14px;font-style:italic;color:rgba(242,244,247,0.4);margin-top:4px;}
+
+.expand-hint{position:absolute;bottom:10px;right:12px;font-family:'DM Mono',monospace;font-size:7px;letter-spacing:0.1em;color:rgba(242,244,247,0.2);text-transform:uppercase;transition:color 0.2s;}
+.card:hover .expand-hint{color:rgba(242,244,247,0.45);}
+</style>
+</head>
+<body>
+<div class="scaler" id="scaler">
+<div class="canvas">
+
+<div class="top-bar">
+  <span class="series-tag">PETAL Insights — Session 2</span>
+  <span class="title">Six conditions at a glance</span>
+  <span class="instruction">select a card to expand</span>
+</div>
+
+<div class="grid-area" id="grid-area">
+
+  <div class="card" style="--clr:#7eb8d4;--clr-rgb:126,184,212;" onclick="expand('dvt')">
+    <div class="card-type"><div class="type-dot"></div>Venous</div>
+    <div class="card-name">Deep vein<br>thrombosis</div>
+    <div class="card-vessel">Deep leg veins</div>
+    <div class="card-summary">Clot in the deep veins of the leg. Often silent until swelling or pain appears in one calf.</div>
+    <div class="expand-hint">Tap to expand</div>
+  </div>
+
+  <div class="card" style="--clr:#7eb8d4;--clr-rgb:126,184,212;" onclick="expand('pe')">
+    <div class="card-type"><div class="type-dot"></div>Venous</div>
+    <div class="card-name">Pulmonary<br>embolism</div>
+    <div class="card-vessel">Pulmonary artery</div>
+    <div class="card-summary">DVT clot breaks free and travels to the lungs. Most dangerous complication of venous thrombosis.</div>
+    <div class="expand-hint">Tap to expand</div>
+  </div>
+
+  <div class="card" style="--clr:#c8a96e;--clr-rgb:200,169,110;" onclick="expand('afib')">
+    <div class="card-type"><div class="type-dot"></div>Cardiac</div>
+    <div class="card-name">AFib<br>embolism</div>
+    <div class="card-vessel">Left atrium → systemic arteries</div>
+    <div class="card-summary">Atrial fibrillation allows blood to pool and clot. Dislodged clots enter the arterial system and can reach any organ.</div>
+    <div class="expand-hint">Tap to expand</div>
+  </div>
+
+  <div class="card" style="--clr:#8fd4b0;--clr-rgb:143,212,176;" onclick="expand('stroke')">
+    <div class="card-type"><div class="type-dot"></div>Arterial</div>
+    <div class="card-name">Ischemic<br>stroke</div>
+    <div class="card-vessel">Cerebral arteries</div>
+    <div class="card-summary">Arterial blockage cuts off blood to the brain. 1.9 million neurons lost per minute without treatment.</div>
+    <div class="expand-hint">Tap to expand</div>
+  </div>
+
+  <div class="card" style="--clr:#d4a8b0;--clr-rgb:212,168,176;" onclick="expand('mi')">
+    <div class="card-type"><div class="type-dot"></div>Arterial</div>
+    <div class="card-name">Myocardial<br>infarction</div>
+    <div class="card-vessel">Coronary arteries</div>
+    <div class="card-summary">Plaque rupture triggers clot formation in a coronary artery. Heart muscle dies within minutes of occlusion.</div>
+    <div class="expand-hint">Tap to expand</div>
+  </div>
+
+  <div class="card" style="--clr:#d4a8b0;--clr-rgb:212,168,176;" onclick="expand('ali')">
+    <div class="card-type"><div class="type-dot"></div>Arterial</div>
+    <div class="card-name">Acute limb<br>ischaemia</div>
+    <div class="card-vessel">Peripheral arteries</div>
+    <div class="card-summary">Embolus from heart or large artery occludes a limb artery. Tissue necrosis begins within hours.</div>
+    <div class="expand-hint">Tap to expand</div>
+  </div>
+
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="ov-back" onclick="closeOverlay()">
+    <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M8 2L4 6L8 10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    All conditions
+  </div>
+  <div class="ov-body">
+    <div class="ov-left">
+      <div class="ov-type" id="ov-type"><div class="ov-type-dot" id="ov-dot"></div><span id="ov-type-text"></span></div>
+      <div class="ov-name" id="ov-name"></div>
+      <div class="ov-vessel" id="ov-vessel"></div>
+      <div class="ov-desc" id="ov-desc"></div>
+    </div>
+    <div class="ov-right">
+      <div>
+        <div class="ov-section-label">Key signs</div>
+        <div class="ov-signs" id="ov-signs"></div>
+      </div>
+      <div class="ov-action" id="ov-action">
+        <div class="ov-action-label" id="ov-action-label"></div>
+        <div class="ov-action-text" id="ov-action-text"></div>
+        <div class="ov-window" id="ov-window"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="bottom-bar">
+  <span class="disclaimer">For educational purposes only — not a substitute for medical advice.</span>
+  <span class="brand">PETAL Insights × Shanghai Chest Hospital</span>
+</div>
+
+</div>
+</div>
+
+<script>
+function scaleToFit(){
+  const s=document.getElementById('scaler');
+  const sx=window.innerWidth/750,sy=window.innerHeight/600,sc=Math.min(sx,sy);
+  s.style.transform=`scale(${sc})`;
+  s.style.left=((window.innerWidth-750*sc)/2)+'px';
+  s.style.top=((window.innerHeight-600*sc)/2)+'px';
+}
+scaleToFit();
+window.addEventListener('resize',scaleToFit);
+
+const DATA={
+  dvt:{type:'Venous',color:'#7eb8d4',name:'Deep vein thrombosis',vessel:'Deep veins of the lower leg',desc:'DVT forms when blood pools in the deep veins of the leg, most commonly in the calf. Prolonged sitting, post-surgical bed rest, and long-haul flights are classic triggers. The clot itself causes local damage — but the greater danger is what happens if it breaks free and travels toward the lungs.',signs:['Sudden swelling in one leg, usually the calf','Local warmth and redness or bluish skin','Dull ache or heaviness in the affected limb','In severe cases: entire thigh swells, skin turns deep blue (phlegmasia cerulea dolens)'],action:'urgent',action_text:'Seek same-day medical care. Do not massage the leg.',window:'Prevents escalation to pulmonary embolism.'},
+  pe:{type:'Venous',color:'#7eb8d4',name:'Pulmonary embolism',vessel:'Pulmonary artery',desc:'When a DVT clot detaches, it travels up through the venous system, through the heart\'s right chambers, and lodges in the pulmonary artery, blocking blood flow to the lungs. Small emboli cause chest tightness and breathlessness. A massive embolism can cause cardiac collapse and death within minutes.',signs:['Sudden sharp chest pain','Shortness of breath at rest','Blood in coughed-up mucus (hemoptysis)','In massive PE: collapse, loss of consciousness, cardiac arrest'],action:'emergency',action_text:'Call 120 immediately. No safe waiting window.',window:'Time-critical from onset.'},
+  afib:{type:'Cardiac',color:'#c8a96e',name:'AFib embolism',vessel:'Left atrium to systemic arteries',desc:'In atrial fibrillation, the left atrium quivers rather than contracts, allowing blood to pool and form clots. When those clots dislodge, they enter the arterial system and can travel anywhere: brain (stroke), intestine (mesenteric infarction), kidney, or limbs. AFib is often asymptomatic — many people carry it for years without knowing.',signs:['Stroke symptoms if clot reaches brain','Severe abdominal pain if mesenteric artery affected','Flank pain, blood in urine if renal artery affected','Limb pallor and pain if peripheral arteries affected'],action:'emergency',action_text:'Any organ-ischaemia symptom warrants immediate emergency care.',window:'Varies by destination organ.'},
+  stroke:{type:'Arterial',color:'#8fd4b0',name:'Ischemic stroke',vessel:'Cerebral arteries',desc:'A thrombus blocks a cerebral artery, cutting off oxygen to brain tissue. Brain cells cannot regenerate — 1.9 million neurons are lost every minute of ischaemia. The Stroke 120 checklist (face, arms, speech) is the fastest recognition tool. Earlier treatment means better outcome, always.',signs:['Facial drooping or asymmetry (1 — face)','One arm drifts downward when raised (2 — arms)','Slurred or incoherent speech (0 — speech)','Sudden severe headache, vision loss, confusion'],action:'emergency',action_text:'Call 120. Note exact time symptoms began.',window:'Thrombolysis: 4.5 hrs. Thrombectomy: up to 24 hrs.'},
+  mi:{type:'Arterial',color:'#d4a8b0',name:'Myocardial infarction',vessel:'Coronary arteries',desc:'Plaque rupture in a coronary artery exposes material that triggers immediate clot formation. The resulting thrombus blocks the artery and heart muscle downstream begins to die. Time is myocardium: reperfusion within 60 minutes saves more than 90% of the affected muscle. Every 30-minute delay increases mortality by roughly 7.5%.',signs:['Crushing, persistent chest pain','Pain radiating to left shoulder, jaw, or back','Heavy sweating and nausea','Sense of impending death'],action:'emergency',action_text:'Call 120. Do not drive yourself.',window:'Reperfusion within 60 min saves 90% of myocardium.'},
+  ali:{type:'Arterial',color:'#d4a8b0',name:'Acute limb ischaemia',vessel:'Peripheral arteries (commonly leg)',desc:'An embolus from the heart or a large artery occludes a peripheral artery, cutting off blood supply to the limb. The 6Ps — Pain, Pallor, Pulselessness, Poikilothermia, Paresthesia, Paralysis — are the diagnostic signs. Without urgent embolectomy, tissue necrosis begins within 4 to 6 hours.',signs:['Sudden severe pain in the limb','Pallor: skin turns white or mottled','Pulselessness: no detectable pulse below occlusion','Limb feels cold, numb, or paralysed (the 6Ps)'],action:'emergency',action_text:'Call 120 or go directly to emergency.',window:'Necrosis risk within 4 to 6 hours.'}
+};
+
+function expand(id){
+  const d=DATA[id];
+  document.getElementById('ov-dot').style.background=d.color;
+  document.getElementById('ov-type-text').textContent=d.type;
+  document.getElementById('ov-type-text').style.color=d.color;
+  document.getElementById('ov-name').textContent=d.name;
+  document.getElementById('ov-vessel').textContent=d.vessel;
+  document.getElementById('ov-desc').textContent=d.desc;
+  document.getElementById('ov-signs').innerHTML=d.signs.map(s=>`<div class="ov-sign"><div class="ov-sign-dot" style="background:${d.color}"></div><span>${s}</span></div>`).join('');
+  const ab=document.getElementById('ov-action');
+  ab.className='ov-action '+d.action;
+  document.getElementById('ov-action-label').className='ov-action-label '+d.action;
+  document.getElementById('ov-action-label').textContent=d.action==='emergency'?'Emergency action':'Urgent action';
+  document.getElementById('ov-action-text').textContent=d.action_text;
+  document.getElementById('ov-window').textContent=d.window;
+  document.getElementById('overlay').classList.add('visible');
+}
+
+function closeOverlay(){
+  document.getElementById('overlay').classList.remove('visible');
+}
+</script>
+</body>
+</html>
